@@ -1,0 +1,44 @@
+{
+  "name": "adaptive-tutor",
+  "version": "1.0.0",
+  "description": "AI-powered math and physics tutor for 9th–10th grade with curriculum-based progression, mastery tracking, and Mastra.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "mastra dev",
+    "build": "mastra build",
+    "start": "mastra start",
+    "dev:api": "tsx watch src/api/server.ts",
+    "build:api": "tsc && node dist/api/server.js",
+    "start:api": "node dist/api/server.js",
+    "app": "npx tsx src/app.ts",
+    "app:demo": "npx tsx src/app.ts --demo",
+    "ui": "npx tsx src/web-ui/server.ts",
+    "entry:example": "npx tsx src/examples/tutor-entry-example.ts"
+  },
+  "keywords": ["tutor", "math", "physics", "education", "mastra", "ai", "adaptive-learning", "curriculum", "grade-9", "grade-10"],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "^2.0.33",
+    "@mastra/core": "^0.24.8",
+    "@mastra/evals": "^0.14.4",
+    "@mastra/libsql": "^0.16.4",
+    "@mastra/loggers": "^0.10.19",
+    "@mastra/memory": "^0.15.13",
+    "express": "^4.18.2",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^25.0.3",
+    "dotenv": "^16.4.5",
+    "mastra": "^0.18.8",
+    "tsx": "^4.7.0",
+    "typescript": "^5.9.3"
+  }
+}
