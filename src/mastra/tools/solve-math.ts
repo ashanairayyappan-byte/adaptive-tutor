@@ -1,5 +1,6 @@
 import { createTool } from "@mastra/core";
 import { solverAgent } from "../agents/solver-agent";
+import { generateTextWithLegacyFallback } from "../agent-generate";
 import { z } from "zod";
 
 export const solveMath = createTool({
@@ -10,12 +11,8 @@ export const solveMath = createTool({
   }),
   outputSchema: z.string(),
   execute: async ({ context }) => {
-    const response = await solverAgent.generate([
-      {
-        role: 'user',
-        content: context.problem,
-      },
+    return await generateTextWithLegacyFallback(solverAgent as never, [
+      { role: "user", content: context.problem },
     ]);
-    return response.text;
-  }, 
+  },
 });

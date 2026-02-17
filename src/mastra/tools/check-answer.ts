@@ -1,5 +1,6 @@
 import { createTool } from "@mastra/core";
 import { solverAgent } from "../agents/solver-agent";
+import { generateTextWithLegacyFallback } from "../agent-generate";
 import { z } from "zod";
 
 /**
@@ -7,8 +8,7 @@ import { z } from "zod";
  */
 export async function runCheckAnswer(problem: string, userAnswer: string, correctAnswer: string): Promise<string> {
   const prompt = `Problem: ${problem}\nCorrect: ${correctAnswer}\nStudent: ${userAnswer}\n\nIs the student correct? If yes: CORRECT + one encouragement. If no: INCORRECT, error type, one sentence on the mistake. No full solution.`;
-  const result = await solverAgent.generate([{ role: "user", content: prompt }]);
-  return result.text ?? "";
+  return await generateTextWithLegacyFallback(solverAgent as never, [{ role: "user", content: prompt }]);
 }
 
 /**
@@ -40,8 +40,7 @@ export const checkAnswer = createTool({
       return runCheckAnswer(context.problem, context.userAnswer, context.correctAnswer);
     }
     const prompt = `Solve: ${context.problem}. State the correct answer clearly. Then: student answered "${context.userAnswer}". Correct? If yes: CORRECT + one encouragement. If no: INCORRECT, error type, one sentence. No full solution.`;
-    const result = await solverAgent.generate([{ role: "user", content: prompt }]);
-    return result.text ?? "";
+    return await generateTextWithLegacyFallback(solverAgent as never, [{ role: "user", content: prompt }]);
   },
 });
 

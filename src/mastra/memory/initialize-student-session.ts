@@ -1,5 +1,5 @@
 import { createInitialStudentProfile, StudentProfile } from "./student-profile";
-import { tutorMemory } from "../agents/subject-tutor-agent";
+import { tutorMemory } from "./tutor-memory";
 import { setStudentProfileForThread } from "./update-student-profile";
 
 /**

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Diagnostic — Math & Physics Tutor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 900px;
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 8px; }
+        .header .subtitle { font-size: 14px; opacity: 0.9; }
+        .main { flex: 1; padding: 24px; overflow-y: auto; }
+        .phase { display: none; }
+        .phase.active { display: block; }
+        .diagnostic-question {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .diagnostic-question strong { display: block; margin-bottom: 8px; color: #333; }
+        .diagnostic-input { display: flex; gap: 10px; margin-top: 16px; }
+        .diagnostic-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+        .diagnostic-input input:focus { border-color: #667eea; outline: none; }
+        .btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn:hover { background: #5568d3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .done-summary {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .done-summary p { margin: 6px 0; }
+        .chat-section { display: flex; flex-direction: column; height: 100%; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 20px; background: #fafafa; }
+        .message { margin-bottom: 15px; }
+        .message.user { text-align: right; }
+        .message-content {
+            display: inline-block;
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+        .message.user .message-content { background: #667eea; color: white; }
+        .message.assistant .message-content { background: white; color: #333; border: 1px solid #e0e0e0; }
+        .message-label { font-size: 12px; color: #999; margin-bottom: 4px; }
+        .chat-input { padding: 20px; border-top: 1px solid #e0e0e0; display: flex; gap: 10px; }
+        .chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+        }
+        .progress-section { padding: 20px; background: #f8f9fa; border-top: 1px solid #e0e0e0; }
+        .progress-item { background: white; padding: 10px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid #667eea; }
+        .progress-item strong { display: block; margin-bottom: 4px; }
+        .error { color: #c62828; background: #ffebee; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Placement Diagnostic</h1>
+            <div class="subtitle">Answer a few questions so we can find the right starting topic.</div>
+        </div>
+        <div class="main">
+            <div id="diagnosticPhase" class="phase active">
+                <div id="diagnosticStart">
+                    <p style="margin-bottom: 16px;">Click below to start the placement diagnostic (up to 5 short questions).</p>
+                    <button id="startBtn" class="btn">Start diagnostic</button>
+                </div>
+                <div id="diagnosticQ" style="display: none;">
+                    <div class="diagnostic-question">
+                        <strong>Question <span id="questionNum">1</span> (topic: <span id="topicLabel"></span>)</strong>
+                        <p id="questionText"></p>
+                    </div>
+                    <div id="diagnosticError" class="error" style="display: none;"></div>
+                    <div class="diagnostic-input">
+                        <input type="text" id="answerInput" placeholder="Your answer..." autocomplete="off" />
+                        <button id="submitAnswerBtn" class="btn">Submit</button>
+                    </div>
+                </div>
+                <div id="diagnosticDone" style="display: none;">
+                    <div class="done-summary" id="doneSummary"></div>
+                    <button id="goToTutorBtn" class="btn">Continue to tutor</button>
+                </div>
+            </div>
+            <div id="tutorPhase" class="phase">
+                <div class="chat-section">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input">
+                        <input type="text" id="userInput" placeholder="Ask a question about math or physics..." autocomplete="off" />
+                        <button id="sendButton" class="btn">Send</button>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <h3 style="margin-bottom: 12px;">Your progress</h3>
+                    <div class="progress-item"><strong>Grade</strong> <span id="gradeLevel">—</span></div>
+                    <div class="progress-item"><strong>Current topic</strong> <span id="currentTopic">—</span></div>
+                    <div class="progress-item"><strong>Confidence</strong> <span id="confidence">—</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        let studentProfile = null;
+        let questionCount = 0;
+
+        const startBtn = document.getElementById('startBtn');
+        const diagnosticStart = document.getElementById('diagnosticStart');
+        const diagnosticQ = document.getElementById('diagnosticQ');
+        const diagnosticDone = document.getElementById('diagnosticDone');
+        const diagnosticError = document.getElementById('diagnosticError');
+        const questionNumEl = document.getElementById('questionNum');
+        const topicLabelEl = document.getElementById('topicLabel');
+        const questionTextEl = document.getElementById('questionText');
+        const answerInput = document.getElementById('answerInput');
+        const submitAnswerBtn = document.getElementById('submitAnswerBtn');
+        const doneSummary = document.getElementById('doneSummary');
+        const goToTutorBtn = document.getElementById('goToTutorBtn');
+        const diagnosticPhase = document.getElementById('diagnosticPhase');
+        const tutorPhase = document.getElementById('tutorPhase');
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+
+        async function startDiagnostic() {
+            startBtn.disabled = true;
+            startBtn.textContent = 'Starting...';
+            diagnosticError.style.display = 'none';
+            try {
+                const res = await fetch('/api/diagnostic/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId, gradeLevel: 9 })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    diagnosticError.textContent = data.error;
+                    diagnosticError.style.display = 'block';
+                    startBtn.disabled = false;
+                    startBtn.textContent = 'Start diagnostic';
+                    return;
+                }
+                if (data.done) {
+                    studentProfile = data.studentProfile;
+                    showDone(data.output);
+                    return;
+                }
+                questionCount = 1;
+                diagnosticStart.style.display = 'none';
+                diagnosticQ.style.display = 'block';
+                showQuestion(data.question, data.topicId);
+            } catch (e) {
+                diagnosticError.textContent = e.message || 'Failed to start diagnostic';
+                diagnosticError.style.display = 'block';
+            }
+            startBtn.disabled = false;
+            startBtn.textContent = 'Start diagnostic';
+        }
+
+        function showQuestion(question, topicId) {
+            questionNumEl.textContent = questionCount;
+            topicLabelEl.textContent = topicId || '—';
+            questionTextEl.textContent = question;
+            answerInput.value = '';
+            answerInput.focus();
+            diagnosticError.style.display = 'none';
+        }
+
+        async function submitAnswer() {
+            const answer = answerInput.value.trim();
+            if (!answer) return;
+            submitAnswerBtn.disabled = true;
+            submitAnswerBtn.textContent = 'Submitting...';
+            diagnosticError.style.display = 'none';
+            try {
+                const res = await fetch('/api/diagnostic/answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId, answer })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    diagnosticError.textContent = data.error;
+                    diagnosticError.style.display = 'block';
+                    submitAnswerBtn.disabled = false;
+                    submitAnswerBtn.textContent = 'Submit';
+                    return;
+                }
+                if (data.done) {
+                    studentProfile = data.studentProfile;
+                    showDone(data.output);
+                    submitAnswerBtn.disabled = false;
+                    submitAnswerBtn.textContent = 'Submit';
+                    return;
+                }
+                questionCount++;
+                showQuestion(data.question, data.topicId);
+            } catch (e) {
+                diagnosticError.textContent = e.message || 'Failed to submit';
+                diagnosticError.style.display = 'block';
+            }
+            submitAnswerBtn.disabled = false;
+            submitAnswerBtn.textContent = 'Submit';
+        }
+
+        function showDone(output) {
+            diagnosticQ.style.display = 'none';
+            diagnosticDone.style.display = 'block';
+            doneSummary.innerHTML = `
+                <p><strong>Starting topic:</strong> ${output.startingTopicId}</p>
+                <p><strong>Confidence:</strong> ${output.confidenceLevel}</p>
+                <p><strong>Summary:</strong> ${output.reasoningSummary}</p>
+            `;
+        }
+
+        function switchToTutor() {
+            diagnosticPhase.classList.remove('active');
+            tutorPhase.classList.add('active');
+            if (studentProfile) {
+                document.getElementById('gradeLevel').textContent = studentProfile.gradeLevel;
+                document.getElementById('currentTopic').textContent = studentProfile.currentTopicId || '—';
+                document.getElementById('confidence').textContent = (studentProfile.confidenceLevel || 'medium').charAt(0).toUpperCase() + (studentProfile.confidenceLevel || 'medium').slice(1);
+            }
+            addMessage("Placement complete! You can start with the tutor now. Ask any math or physics question.", false);
+            userInput.focus();
+        }
+
+        function addMessage(content, isUser = false) {
+            const div = document.createElement('div');
+            div.className = 'message ' + (isUser ? 'user' : 'assistant');
+            div.innerHTML = '<div class="message-label">' + (isUser ? 'You' : 'Tutor') + '</div><div class="message-content">' + content.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</div>';
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = userInput.value.trim();
+            if (!input || sendButton.disabled) return;
+            addMessage(input, true);
+            userInput.value = '';
+            sendButton.disabled = true;
+            sendButton.textContent = 'Thinking...';
+            try {
+                const res = await fetch('/api/tutor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId, userInput: input })
+                });
+                const data = await res.json();
+                if (data.studentProfile) studentProfile = data.studentProfile;
+                if (res.status === 429 || data.error === 'rate_limit') {
+                    addMessage(data.response || 'Rate limit reached. Please try again in a few moments.');
+                } else if (!res.ok) {
+                    throw new Error(data.message || 'Request failed');
+                } else {
+                    addMessage(data.response || '');
+                }
+            } catch (e) {
+                addMessage('Sorry, something went wrong. Please try again.');
+            }
+            sendButton.disabled = false;
+            sendButton.textContent = 'Send';
+            userInput.focus();
+        }
+
+        startBtn.addEventListener('click', startDiagnostic);
+        submitAnswerBtn.addEventListener('click', submitAnswer);
+        answerInput.addEventListener('keypress', e => { if (e.key === 'Enter') submitAnswer(); });
+        goToTutorBtn.addEventListener('click', switchToTutor);
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+    </script>
+</body>
+</html>

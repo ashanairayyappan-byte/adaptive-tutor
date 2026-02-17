@@ -1,9 +1,7 @@
 import { Agent } from "@mastra/core";
-import { groq } from "@ai-sdk/groq";
-import { addTool } from "../tools/add-calculator";    
+import { addTool } from "../tools/add-calculator";
 import { subtractTool } from "../tools/subtract-calculator";
-
-const llm = groq("llama-3.3-70b-versatile");
+import { llm } from "../llm";
 
 export const solverAgent = new Agent({
   name: "Math Tutor Agent",

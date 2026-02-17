@@ -1,7 +1,5 @@
 import { Agent } from "@mastra/core";
-import { groq } from "@ai-sdk/groq";
-
-const llm = groq("llama-3.3-70b-versatile");
+import { llm } from "../llm";
 
 export const explainerAgent = new Agent({
   name: "Explainer Agent",

@@ -1,5 +1,6 @@
 import { createTool } from "@mastra/core";
 import { explainerAgent } from "../agents/explainer-agent";
+import { generateTextWithLegacyFallback } from "../agent-generate";
 import { z } from "zod";
 import { Logger } from "../../utils/logger";
 import { getStudentProfileFromThread } from "../memory/update-student-profile";
@@ -39,14 +40,9 @@ export const explainTool = createTool({
     // Log before calling agent to confirm invocation
     Logger.logInput("explainerAgent", "explain", input);
     
-    const result = await explainerAgent.generate([
-      {
-        role: 'user',
-        content: `Explain the following concept for a grade ${gradeLevel} student: ${context.concept}`
-      },
+    const output = await generateTextWithLegacyFallback(explainerAgent as never, [
+      { role: "user", content: `Explain the following concept for a grade ${gradeLevel} student: ${context.concept}` },
     ]);
-    
-    const output = result.text;
     
     // Log after agent call completes with full input and output
     Logger.log("explainerAgent", "explain", input, output);

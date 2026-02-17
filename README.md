@@ -20,8 +20,8 @@ An intelligent tutoring system built with Mastra that provides personalized math
 - **Node.js**: >= 22.13.0
 - **npm**: >= 10.0.0
 - **LLM API Key (any supported provider)**:
-  - By default this repo is wired for **Groq** via `GROQ_API_KEY` (Groq provides a limited number of free calls for many users).
-  - You can swap to another provider (e.g. OpenAI/Anthropic/etc.) by changing the provider client in code and using that provider’s API key env var.
+  - **Default:** **Groq** via `GROQ_API_KEY` ([get key](https://console.groq.com/)). Free tier has rate limits.
+  - **Google Gemini:** Supported in code via `LLM_PROVIDER=google` and `GOOGLE_GENERATIVE_AI_API_KEY`, but **current Mastra has a known incompatibility** (the model is rejected by both `generate()` and `generateLegacy()`). If you see errors about "stream()" or "generateLegacy", use **Groq** for now. See [Troubleshooting](#google-gemini-mastra-errors) below.
 
 ## Installation
 
@@ -43,10 +43,9 @@ An intelligent tutoring system built with Mastra that provides personalized math
    
    Edit `.env` and add your LLM provider API key.
    
-   **Default (Groq):**
-   ```env
-   GROQ_API_KEY=your_groq_api_key_here
-   ```
+   **Default (Groq):** Set `GROQ_API_KEY`. Optionally set `LLM_PROVIDER=groq` (default).
+   
+   **To use Google Gemini instead (e.g. when hitting Groq rate limits):** Set `LLM_PROVIDER=google` and `GOOGLE_GENERATIVE_AI_API_KEY` (get a key at [Google AI Studio](https://aistudio.google.com/apikey)).
 
 ## Usage
 
@@ -60,6 +59,8 @@ npm run ui
 
 Then open your browser to `http://localhost:3001`
 
+**Diagnostic-first flow (placement):** Run the same server with `npm run diag`, then open `http://localhost:3001/diagnostic.html` to run a short placement diagnostic (up to 5 questions) before starting the tutor. When the diagnostic finishes, you continue in the same session with the tutor.
+
 ## Notes on LLM Calls (Rate Limits)
 
 Some user questions may invoke **tools** (e.g. `solveMath`, `explainTool`, `checkAnswer`). Each tool can trigger additional LLM calls under the hood.
@@ -71,48 +72,12 @@ Some user questions may invoke **tools** (e.g. `solveMath`, `explainTool`, `chec
 
 ## Changing the Model / Provider
 
-There are two common changes:
+The app uses a single shared LLM chosen by env so you can switch providers without code changes.
 
-### 1) Change the Groq model (same provider)
+- **Use Google Gemini (free tier):** Set `LLM_PROVIDER=google` and `GOOGLE_GENERATIVE_AI_API_KEY` (get a key at [Google AI Studio](https://aistudio.google.com/)). Useful when Groq rate limits are hit.
+- **Default:** `LLM_PROVIDER=groq` (or unset) with `GROQ_API_KEY`.
 
-Update the model name in these files:
-
-- `src/mastra/agents/subject-tutor-agent.ts`
-- `src/mastra/agents/solver-agent.ts`
-- `src/mastra/agents/checker-agent.ts`
-- `src/mastra/agents/explainer-agent.ts`
-
-Example (Groq Llama → another Groq model):
-
-```ts
-// before
-const llm = groq("llama-3.3-70b-versatile");
-
-// after (example)
-const llm = groq("llama-3.1-70b-versatile");
-```
-
-### 2) Change the provider (Groq → something else)
-
-This repo currently imports Groq via `@ai-sdk/groq`. To switch providers:
-
-1. Install the provider SDK package (example names):
-   - OpenAI: `@ai-sdk/openai`
-   - Anthropic: `@ai-sdk/anthropic`
-2. Update agent files to import and construct the provider client instead of `groq(...)`.
-3. Update `.env` to use the provider’s API key variable (e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, etc.).
-
-Example (illustrative only — provider package must be installed):
-
-```ts
-// before
-import { groq } from "@ai-sdk/groq";
-const llm = groq("llama-3.3-70b-versatile");
-
-// after (example)
-import { openai } from "@ai-sdk/openai";
-const llm = openai("gpt-4o-mini");
-```
+To change the model id (e.g. to a different Gemini or Groq model), edit the provider block in [src/mastra/llm.ts](src/mastra/llm.ts).
 
 ### Option 2: Interactive CLI
 
@@ -205,6 +170,7 @@ adaptive-tutor/
 | `npm run app` | Run interactive CLI application |
 | `npm run app:demo` | Run demo mode with example interactions |
 | `npm run ui` | Start web UI server (port 3001) |
+| `npm run diag` | Start web UI server for diagnostic-first flow (then open /diagnostic.html) |
 | `npm run dev:api` | Start API server with hot reload |
 | `npm run build:api` | Build API server for production |
 | `npm run start:api` | Start production API server |
@@ -296,6 +262,12 @@ The controller in `src/controllers/tutor-controller.ts` can be extended to:
 - Add new progression rules
 
 ## Troubleshooting
+
+### Google Gemini / Mastra errors
+If you use `LLM_PROVIDER=google` and see:
+- **"not compatible with stream()"** or **"V2 models are not supported for generateLegacy"**
+
+then the current Mastra version does not support Google Gemini (the model is classified differently in different code paths). **Use Groq instead:** set `LLM_PROVIDER=groq` (or leave it unset) and `GROQ_API_KEY`. Check for updates to `@mastra/core` and `@ai-sdk/google` for future Gemini support.
 
 ### "Groq API key is missing"
 - Make sure `.env` file exists with `GROQ_API_KEY` set

@@ -1,6 +1,7 @@
 import { createTool } from "@mastra/core";
 import { z } from "zod";
 import { problemGeneratorAgent } from "../agents/problem-generator-agent";
+import { generateTextWithLegacyFallback } from "../agent-generate";
 import {
   setPendingPractice,
   getRecentPracticeQuestions,
@@ -41,10 +42,10 @@ export const generatePracticeQuestion = createTool({
           : "";
       const prompt = `Generate one practice problem for: ${context.concept}.${avoidHint}`;
 
-      const result = await problemGeneratorAgent.generate([
+      const text = await generateTextWithLegacyFallback(problemGeneratorAgent as never, [
         { role: "user", content: prompt },
       ]);
-      const parsed = parseGeneratorResponse(result.text ?? "");
+      const parsed = parseGeneratorResponse(text);
       if (!parsed) {
         return "I couldn't generate a practice problem right now. Try again or ask for an explanation.";
       }

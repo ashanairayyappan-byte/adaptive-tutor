@@ -1,21 +1,13 @@
 import { Agent } from "@mastra/core";
-import { groq } from "@ai-sdk/groq";
-import { Memory } from "@mastra/memory";
-import { LibSQLStore } from "@mastra/libsql";
 import { checkAnswer } from "../tools/check-answer";
 import { solveMath } from "../tools/solve-math";
 import { explainTool } from "../tools/explain-tool";
 import { initializeSessionTool } from "../tools/initialize-session-tool";
 import { generatePracticeQuestion } from "../tools/generate-practice-question";
+import { llm } from "../llm";
+import { tutorMemory } from "../memory/tutor-memory";
 
-const llm = groq("llama-3.3-70b-versatile");
-
-// Export memory instance so it can be used for thread management
-export const tutorMemory = new Memory({
-  storage: new LibSQLStore({
-    url: ":memory:",
-  }),
-});
+export { tutorMemory };
 
 export const subjectTutorAgent = new Agent({
   name: "Subject Tutor Agent",

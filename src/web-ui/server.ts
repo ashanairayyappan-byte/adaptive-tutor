@@ -8,6 +8,7 @@ import express from 'express';
 import { handleTutorTurnWithProfile } from "../controllers/tutor-controller";
 import { createInitialStudentProfile } from "../mastra/memory/student-profile";
 import { StudentProfile } from "../mastra/memory/student-profile";
+import { startDiagnostic, submitDiagnosticAnswer } from "../controllers/diagnostic-controller";
 
 const app = express();
 app.use(express.json());
@@ -129,6 +130,55 @@ app.post('/api/tutor', async (req, res) => {
         studentProfile: profileForError,
       });
     }
+  }
+});
+
+/**
+ * Start diagnostic (placement). Returns first question or done.
+ */
+app.post('/api/diagnostic/start', async (req, res) => {
+  const { sessionId, gradeLevel = 9 } = req.body;
+  if (!sessionId) {
+    return res.status(400).json({ error: 'Session ID required' });
+  }
+  const level = gradeLevel === 10 ? 10 : 9;
+  try {
+    const result = await startDiagnostic(sessionId, level);
+    if (result.kind === 'error') {
+      return res.status(400).json({ error: result.message });
+    }
+    if (result.kind === 'done') {
+      sessions.set(sessionId, result.studentProfile);
+      return res.json({ done: true, output: result.output, studentProfile: result.studentProfile });
+    }
+    res.json({ question: result.question, topicId: result.topicId });
+  } catch (err) {
+    console.error('[diagnostic] start error', err);
+    res.status(500).json({ error: 'Failed to start diagnostic' });
+  }
+});
+
+/**
+ * Submit diagnostic answer. Returns next question or done.
+ */
+app.post('/api/diagnostic/answer', async (req, res) => {
+  const { sessionId, answer } = req.body;
+  if (!sessionId || answer === undefined) {
+    return res.status(400).json({ error: 'Session ID and answer required' });
+  }
+  try {
+    const result = await submitDiagnosticAnswer(sessionId, String(answer));
+    if (result.kind === 'error') {
+      return res.status(400).json({ error: result.message });
+    }
+    if (result.kind === 'done') {
+      sessions.set(sessionId, result.studentProfile);
+      return res.json({ done: true, output: result.output, studentProfile: result.studentProfile });
+    }
+    res.json({ question: result.question, topicId: result.topicId });
+  } catch (err) {
+    console.error('[diagnostic] answer error', err);
+    res.status(500).json({ error: 'Failed to submit answer' });
   }
 });
 

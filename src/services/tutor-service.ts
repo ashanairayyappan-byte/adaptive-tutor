@@ -1,4 +1,5 @@
 import { subjectTutorAgent } from "../mastra/agents/subject-tutor-agent";
+import { generateWithLegacyFallback } from "../mastra/agent-generate";
 import { initializeStudentSession } from "../mastra/memory/initialize-student-session";
 import { 
   updateTopicProgress,
@@ -69,18 +70,11 @@ export class TutorService {
         studentProfile,
       });
 
-      // Generate response using the agent
-      const response = await subjectTutorAgent.generate(
-        [
-          {
-            role: 'user',
-            content: message,
-          },
-        ],
-        {
-          threadId: sessionThreadId,
-          resourceId: userId,
-        }
+      // Generate response using the agent (with legacy fallback for Google Gemini)
+      const response = await generateWithLegacyFallback(
+        subjectTutorAgent as never,
+        [{ role: "user", content: message }],
+        { threadId: sessionThreadId, resourceId: userId }
       );
 
       const responseText = response.text;
@@ -116,18 +110,16 @@ export class TutorService {
         throw new Error(`Student profile not found for thread ${threadId}`);
       }
 
-      // Use checkAnswer tool through the agent
-      const response = await subjectTutorAgent.generate(
+      // Use checkAnswer tool through the agent (with legacy fallback for Google Gemini)
+      const response = await generateWithLegacyFallback(
+        subjectTutorAgent as never,
         [
           {
-            role: 'user',
+            role: "user",
             content: `Check my answer: Problem: ${problem}, My answer: ${userAnswer}, Correct answer: ${correctAnswer}`,
           },
         ],
-        {
-          threadId,
-          resourceId: userId,
-        }
+        { threadId, resourceId: userId }
       );
 
       const isCorrect = userAnswer.trim() === correctAnswer.trim();

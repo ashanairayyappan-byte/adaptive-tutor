@@ -1,4 +1,5 @@
 import { subjectTutorAgent } from "../mastra/agents/subject-tutor-agent";
+import { generateWithLegacyFallback } from "../mastra/agent-generate";
 import { mathCurriculum, getTopicById as getMathTopicById } from "../curriculum/math";
 import { physicsCurriculum, getTopicById as getPhysicsTopicById } from "../curriculum/physics";
 import { extractTopicIdFromInput } from "../curriculum/topic-from-input";
@@ -153,24 +154,18 @@ async function processTutorTurnCore(
   // 1. Call Tutor Agent (inject sessionThreadId so the agent can pass it to tools like generatePracticeQuestion and explainTool)
   const userMessage =
     userInput + `\n[Use threadId "${sessionThreadId}" when calling generatePracticeQuestion or explainTool.]`;
-  const agentResponse = await subjectTutorAgent.generate(
-    [
-      {
-        role: 'user',
-        content: userMessage,
-      },
-    ],
-    {
-      threadId: sessionThreadId,
-      resourceId: sessionUserId,
-    }
+  const messages = [{ role: "user" as const, content: userMessage }];
+  const agentOptions = { threadId: sessionThreadId, resourceId: sessionUserId };
+  const agentResponse = await generateWithLegacyFallback(
+    subjectTutorAgent as never,
+    messages,
+    agentOptions
   );
 
   let response = agentResponse.text ?? "";
   // Deterministic response assembly: when a content-producing tool ran, show its output verbatim.
   const CONTENT_TOOL_IDS = ['explainTool', 'solveMath', 'checkAnswer', 'generatePracticeQuestion'];
-  type ToolResultEntry = { payload?: { toolName?: string; result?: unknown } };
-  const toolResults = (agentResponse as { toolResults?: ToolResultEntry[] }).toolResults ?? [];
+  const toolResults = agentResponse.toolResults ?? [];
   const lastContentToolResult = [...toolResults].reverse().find(
     (tr) =>
       CONTENT_TOOL_IDS.includes(tr?.payload?.toolName ?? '') &&

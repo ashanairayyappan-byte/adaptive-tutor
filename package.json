@@ -14,9 +14,21 @@
     "app": "npx tsx src/app.ts",
     "app:demo": "npx tsx src/app.ts --demo",
     "ui": "npx tsx src/web-ui/server.ts",
+    "diag": "npx tsx src/web-ui/server.ts",
     "entry:example": "npx tsx src/examples/tutor-entry-example.ts"
   },
-  "keywords": ["tutor", "math", "physics", "education", "mastra", "ai", "adaptive-learning", "curriculum", "grade-9", "grade-10"],
+  "keywords": [
+    "tutor",
+    "math",
+    "physics",
+    "education",
+    "mastra",
+    "ai",
+    "adaptive-learning",
+    "curriculum",
+    "grade-9",
+    "grade-10"
+  ],
   "author": "",
   "license": "ISC",
   "type": "module",
@@ -24,6 +36,7 @@
     "node": ">=22.13.0"
   },
   "dependencies": {
+    "@ai-sdk/google": "^3.0.29",
     "@ai-sdk/groq": "^2.0.33",
     "@mastra/core": "^0.24.8",
     "@mastra/evals": "^0.14.4",
